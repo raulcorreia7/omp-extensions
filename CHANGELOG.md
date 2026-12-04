@@ -5,6 +5,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased] - 2026-11-04
 
+### Fixed
+
+- `local-inference` fetches the model list on every start and registers it as
+  static models. omp caches a `fetchDynamicModels` catalog for two hours, so a
+  model added to llama-swap stayed missing and removed ones lingered. The cached
+  path remains as the fallback when no server answers. `omp models refresh`
+  clears a stale cache.
+
 ### Changed
 
 - `local-inference` picks its server from `~/.omp/agent/local-inference.yml`: an

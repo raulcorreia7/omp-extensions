@@ -8,7 +8,9 @@
  * edit.
  *
  * Which server: `~/.omp/agent/local-inference.yml` lists candidate servers in order. At startup all
- * are probed at once and the first, in list order, that answers is registered. So one file serves
+ * are probed at once and the first, in list order, that answers is registered. Its model list is
+ * fetched on every start and registered as static models; omp's two-hour cache of a dynamic
+ * catalog is only the fallback when the server cannot be reached. So one file serves
  * every machine: the server's own host answers on loopback, every other machine reaches the keyed
  * front door from the LAN, work or away. With no file, loopback is the only candidate. Entries
  * without a context window are skipped and named in the log unless `defaultContext` is set, since a
@@ -17,7 +19,7 @@
  * ./README.md has the file format.
  *
  * @author raulcorreia7 <19838093+raulcorreia7@users.noreply.github.com>
- * @version 0.2.0
+ * @version 0.2.1
  * Part of the omp-extensions repo; copy-installed into
  * ~/.omp/agent/extensions/local-inference/ by ./install.sh.
  */
@@ -294,13 +296,38 @@ async function fetchModels(
 export default async function localInference(pi: ExtensionAPI): Promise<void> {
    const { servers, defaultContext } = settings();
    const server = await chooseServer(pi.logger, servers);
-   pi.registerProvider(PROVIDER, {
+   const registration = {
       baseUrl: server.baseUrl,
       apiKey: server.apiKeyEnv,
       authHeader: true,
       api: "openai-completions",
-      // A failed fetch is left to throw: llama-swap being down then keeps the cached catalog
-      // instead of replacing it with an empty one, and omp still starts.
+   } as const;
+
+   // omp caches a fetchDynamicModels catalog for two hours and extension providers cannot opt out,
+   // so a model added to llama-swap stays invisible until the cache expires. Fetching here on every
+   // start and registering the result as static models keeps the catalog current.
+   try {
+      const models = await fetchModels(
+         pi.logger,
+         server.baseUrl,
+         process.env[server.apiKeyEnv],
+         defaultContext,
+      );
+      if (models.length > 0) {
+         pi.registerProvider(PROVIDER, { ...registration, models });
+         return;
+      }
+      pi.logger.warn(
+         `${LOG_TAG} ${server.baseUrl} listed no usable models; using omp's cached catalog`,
+      );
+   } catch (error) {
+      pi.logger.warn(
+         `${LOG_TAG} fetching ${server.baseUrl} failed (${String(error)}); using omp's cached catalog`,
+      );
+   }
+   // Fall back to omp's cached catalog: with the server down, omp still starts with the last fetch.
+   pi.registerProvider(PROVIDER, {
+      ...registration,
       fetchDynamicModels: (apiKey) =>
          fetchModels(pi.logger, server.baseUrl, apiKey, defaultContext),
    });
