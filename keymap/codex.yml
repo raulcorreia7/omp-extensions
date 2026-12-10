@@ -1,0 +1,48 @@
+# Canonical Codex-aligned keymap and behavior spec.
+# Single source of truth synced into omp, OpenCode, and Claude Code by `keymap/sync.ts`.
+# Optional machine-local overrides live in ~/.config/agent-keymap.local.yml.
+
+effort:
+   decrease: "alt+,"
+   increase: "alt+."
+
+editor:
+   undo: "alt+z"
+   redo: "alt+shift+z"
+   external: "ctrl+g"
+
+transcript:
+   toggleThinking: "ctrl+t"
+   expandTools: "ctrl+o"
+   search: "f3"
+   copy: "alt+shift+c"
+   clear: "ctrl+l"
+
+scroll:
+   lineUp: ["k", "ctrl+shift+up", "ctrl+up"]
+   lineDown: ["j", "ctrl+shift+down", "ctrl+down"]
+   pageUp: ["pageUp", "shift+space", "ctrl+b"]
+   pageDown: ["pageDown", "space", "ctrl+f"]
+   halfPageUp: ["ctrl+u"]
+   halfPageDown: ["ctrl+d"]
+   top: ["home", "ctrl+home"]
+   bottom: ["end", "ctrl+end"]
+
+queue:
+   enqueue: "ctrl+q"
+   dequeue: "alt+up"
+
+agents:
+   hub: "alt+a"
+   next: "alt+shift+right"
+   previous: "alt+shift+left"
+   home: "alt+shift+up"
+
+models:
+   select: "alt+m"
+   selectTemporary: "alt+p"
+
+hud:
+   toggleTodo: "alt+t"
+   toggleSubagents: "alt+s"
+   toggleAll: "alt+shift+t"

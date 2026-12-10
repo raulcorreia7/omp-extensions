@@ -3,6 +3,23 @@
 Notable changes to the extensions in this repository.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] - 2026-12-10
+
+### Added
+
+- Shared `shared/` modules (`chords.ts`, `efforts.ts`, `omp-host.ts`, `yaml.ts`) eliminating duplicated host-bridge and chord plumbing across extensions.
+- `opencode/codex-effort`: OpenCode v2.5+ TUI plugin providing Codex-style clamped `Alt+,` / `Alt+.` reasoning variant stepping using `shared/efforts.ts`.
+- `keymap/codex.yml` and `keymap/sync.ts`: single canonical Codex-aligned keymap generator and cross-layer clash auditor (omp, OpenCode, Claude Code vs Herdr, Zellij, tmux).
+- `docs/harness-keymaps.md` documenting all harness keymaps, docs, and outer-layer clash resolutions.
+- `bun test` unit test suite under `tests/`.
+
+### Changed
+
+- Extensions read chord overrides from `~/.omp/agent/extension-shortcuts.yml` instead of requiring source edits.
+- Default `agent-cycle` chords moved to `Alt+Shift+Left/Right/Up` and `hud-toggles` `toggleAll` moved to `Alt+Shift+T` to eliminate Herdr, Zellij, editor word-navigation, and `app.message.dequeue` collisions.
+- `./install.sh` bundles each extension via `bun build` into a standalone installed `index.ts`, installs OpenCode TUI plugins, and accepts `--sync-keymap`.
+- Upgraded `@oh-my-pi/pi-coding-agent` devDependency to `^19` and updated `agent-cycle` for readonly `AgentRef[]`.
+
 ## [Unreleased] - 2026-11-04
 
 ### Fixed

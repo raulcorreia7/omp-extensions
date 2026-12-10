@@ -4,34 +4,33 @@ Conventions for this repository. They come from explicit requests only.
 
 ## Layout
 
-- One extension per directory under `extensions/`, with as few files as
-  possible: a single `index.ts` entry point plus `package.json` for metadata.
-  Do not add `src/` trees or per-extension install scripts. Sidecar data files
-  (`*.md`) sit beside `index.ts` when an extension owns runtime-editable data.
-- `index.ts` exports the extension factory as `default`.
+- `shared/` holds reusable runtime modules (`chords.ts`, `efforts.ts`, `omp-host.ts`, `yaml.ts`).
+- One omp extension per directory under `extensions/<name>/index.ts` + `package.json`, exporting the
+  factory as `default`. Sidecar data files (`*.md`) sit beside `index.ts`.
+- OpenCode v2 TUI plugins live under `opencode/<name>/tui.ts` + `package.json`.
+- `keymap/codex.yml` and `keymap/sync.ts` hold the canonical Codex-aligned keymap, target renderers,
+  and outer-layer clash auditor (Herdr, Zellij, tmux).
+- `tests/` holds `bun test` unit tests.
 
 ## File headers
 
-- Every extension entry point starts with a comment block that holds its
-  purpose, `@author`, `@version`, and the path `./install.sh` installs it to.
-  Update the block when the extension changes.
+- Every extension and plugin entry point starts with a comment block holding its purpose, `@author`,
+  `@version`, and install destination. Update the block when it changes.
 - `package.json` holds `name`, `version`, `description`, and `author`.
 
 ## Tooling
 
 - Format with `bun run format` (`biome.json`: 3-space indent, double quotes).
 - Type-check with `bun run typecheck` (`tsconfig.json`: maximal strictness).
+- Test with `bun run test` and audit clashes with `bun run keymap:audit`.
 
 ## Install
 
-- The root `./install.sh` copies `extensions/<name>/index.ts` into
-  `~/.omp/agent/extensions/<name>/` and replaces that directory on every run, so
-  files deleted from this repo never linger in the installed copy. Sidecar
-  `*.md` files install as symlinks to their repo copies, so runtime edits land
-  in this repo and survive reinstalls.
-- After an install, compare the installed file with the repo file and load one
-  session to confirm the extension starts without errors.
-
+- `./install.sh` bundles each `extensions/<name>/index.ts` with `bun build` into a standalone
+  `~/.omp/agent/extensions/<name>/index.ts` (keeping `@oh-my-pi/*` external) and replaces that
+  directory on every run. Sidecar `*.md` files install as symlinks to their repo copies.
+- `./install.sh` also bundles `opencode/<name>/tui.ts` into `~/.config/opencode/<name>/tui.js`.
+- Pass `--sync-keymap` (or run `bun run keymap:sync`) to update omp, OpenCode, and Claude keymaps.
 ## Changelog
 
 - Record every notable change in `CHANGELOG.md` under Added, Changed, or Fixed.

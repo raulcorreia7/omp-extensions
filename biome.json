@@ -14,5 +14,13 @@
          "arrowParentheses": "always"
       }
    },
-   "files": { "includes": ["extensions/**/*.ts"] }
+   "files": {
+      "includes": [
+         "shared/**/*.ts",
+         "extensions/**/*.ts",
+         "opencode/**/*.ts",
+         "keymap/**/*.ts",
+         "tests/**/*.ts"
+      ]
+   }
 }

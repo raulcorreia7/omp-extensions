@@ -2,19 +2,26 @@
  * Subagent focus cycling shortcuts.
  *
  * @author raulcorreia7 <19838093+raulcorreia7@users.noreply.github.com>
- * @version 0.1.0
- * Part of the omp-extensions repo; copy-installed into
- * ~/.omp/agent/extensions/agent-cycle/ by ./install.sh.
+ * @version 0.2.0
+ * Part of the omp-extensions repo; bundled into
+ * ~/.omp/agent/extensions/agent-cycle/index.ts by ./install.sh.
  */
 import type { AgentRef, ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
+import { formatChordLabel, loadExtensionShortcuts } from "../../shared/chords.ts";
+import { createInteractiveModeBridge } from "../../shared/omp-host.ts";
 
 const LOG_TAG = "[agent-cycle]";
 
-/** Single rebinding point for every chord this extension registers. */
-const SHORTCUTS = {
-   forward: "alt+right",
-   backward: "alt+left",
-   home: "alt+up",
+/**
+ * Defaults use Alt+Shift+Arrows to avoid collisions with:
+ * - Herdr-app global pane/agent chords (Alt+Left/Right/Up/Down)
+ * - Editor word movement (Alt+Left/Right)
+ * - Codex/omp dequeue queued message (Alt+Up)
+ */
+const DEFAULT_SHORTCUTS = {
+   forward: "alt+shift+right",
+   backward: "alt+shift+left",
+   home: "alt+shift+up",
 } as const;
 
 type CycleDirection = -1 | 1;
@@ -27,13 +34,13 @@ interface InteractiveModeLike {
 }
 
 interface AgentRegistryLike {
-   global(): { list(): AgentRef[] };
+   global(): { list(): readonly AgentRef[] };
 }
 
-// globalThis slots: survive extension reloads.
-const MODE = Symbol.for("agent-cycle.mode.v1");
-const PATCHED = Symbol.for("agent-cycle.patched.v1");
-const modeSlot = globalThis as unknown as Record<symbol, InteractiveModeLike | undefined>;
+const bridge = createInteractiveModeBridge<InteractiveModeLike>({
+   namespace: "agent-cycle",
+   logTag: LOG_TAG,
+});
 
 // Registry refs that can hold the main view: advisors are transcript-only rows,
 // the main session is the ambient view, and aborted agents have no live session.
@@ -41,8 +48,8 @@ const UNFOCUSABLE_KINDS: Record<string, true> = { advisor: true, main: true };
 const UNFOCUSABLE_STATUSES: Record<string, true> = { aborted: true };
 
 /** Wrap-aware neighbor selection; an unfocused view enters from the near edge. */
-function neighborAgentId(
-   agents: AgentRef[],
+export function neighborAgentId(
+   agents: readonly AgentRef[],
    focusedId: string | undefined,
    direction: CycleDirection,
 ): string {
@@ -50,53 +57,8 @@ function neighborAgentId(
    const edge = direction > 0 ? agents[0] : agents[agents.length - 1];
    const picked = index < 0 ? edge : agents[(index + direction + agents.length) % agents.length];
 
-   // Callers filter the roster first; an empty list is the only source of a hole.
    if (!picked) throw new Error("no agents to focus");
-
    return picked.id;
-}
-
-// Host internals; absent target degrades every dependent feature to a warning.
-function watchInteractiveMode(pi: ExtensionAPI): void {
-   // Untyped at the boundary: the host namespace shape is not part of the
-   // extension type contract; validated by the presence check below.
-   const host = pi.pi as {
-      InteractiveMode?: { prototype?: { init?: (...args: unknown[]) => Promise<unknown> } };
-   };
-   const prototype = host.InteractiveMode?.prototype;
-   const init = prototype?.init;
-
-   if (!init) {
-      pi.logger.warn(
-         `${LOG_TAG} InteractiveMode.init unavailable; OMP internals may have changed.`,
-      );
-      return;
-   }
-   const patchable = prototype as { init?: (...args: unknown[]) => Promise<unknown> };
-   // Own bookkeeping flag; the host prototype is untyped at this boundary.
-   const flags = patchable as Record<symbol, unknown>;
-   if (flags[PATCHED]) return;
-
-   patchable.init = async function (this: InteractiveModeLike, ...args: unknown[]) {
-      const result = await init.apply(this, args);
-      modeSlot[MODE] = this;
-      return result;
-   };
-   flags[PATCHED] = true;
-}
-
-/** Run `work` with the captured mode, or notify when it is unavailable. */
-function withInteractiveMode<T>(
-   context: ExtensionContext,
-   feature: string,
-   work: (mode: InteractiveModeLike) => T,
-): T | undefined {
-   const mode = modeSlot[MODE];
-   if (!mode) {
-      context.ui.notify(`${feature}: interactive mode is not available.`, "warning");
-      return undefined;
-   }
-   return work(mode);
 }
 
 async function focusNeighbor(
@@ -104,12 +66,9 @@ async function focusNeighbor(
    registry: AgentRegistryLike,
    direction: CycleDirection,
 ): Promise<void> {
-   await withInteractiveMode(context, "Agent cycling", async (mode) => {
-      // Roster order: spawn time first, id as tiebreaker. A ref with no live
-      // session (parked/aborted) cannot be focused, so it never enters the cycle.
-      const agents = registry
-         .global()
-         .list()
+   await bridge.withMode(context, "Agent cycling", async (mode) => {
+      // Roster order: spawn time first, id as tiebreaker. Parked/aborted refs have no live session.
+      const agents = [...registry.global().list()]
          .filter(
             (ref) =>
                ref.session !== null &&
@@ -135,7 +94,7 @@ async function focusNeighbor(
 }
 
 async function returnToMain(context: ExtensionContext): Promise<void> {
-   const mode = modeSlot[MODE];
+   const mode = bridge.get();
    if (!mode?.focusedAgentId) return;
 
    try {
@@ -150,28 +109,29 @@ async function returnToMain(context: ExtensionContext): Promise<void> {
 
 export default function agentCycleExtension(pi: ExtensionAPI): void {
    pi.setLabel("agent-cycle");
+   bridge.watch(pi);
 
-   // Outside registration: failure here disables the feature.
-   watchInteractiveMode(pi);
-
-   // Host namespace is untyped at the extension boundary; the check below guards the shape.
-   const host = pi.pi as { AgentRegistry?: AgentRegistryLike };
+   const host = pi.pi as unknown as { AgentRegistry?: AgentRegistryLike };
    const registry = host.AgentRegistry;
    if (!registry) {
       pi.logger.warn(`${LOG_TAG} AgentRegistry export unavailable; agent cycling disabled.`);
       return;
    }
 
-   pi.registerShortcut(SHORTCUTS.forward, {
-      description: "View next subagent",
+   const shortcuts = loadExtensionShortcuts("agent-cycle", DEFAULT_SHORTCUTS, {
+      warn: (msg) => pi.logger.warn(msg),
+   });
+
+   pi.registerShortcut(shortcuts.forward, {
+      description: `View next subagent (${formatChordLabel(shortcuts.forward)})`,
       handler: (context) => focusNeighbor(context, registry, 1),
    });
-   pi.registerShortcut(SHORTCUTS.backward, {
-      description: "View previous subagent",
+   pi.registerShortcut(shortcuts.backward, {
+      description: `View previous subagent (${formatChordLabel(shortcuts.backward)})`,
       handler: (context) => focusNeighbor(context, registry, -1),
    });
-   pi.registerShortcut(SHORTCUTS.home, {
-      description: "Return to main session",
+   pi.registerShortcut(shortcuts.home, {
+      description: `Return to main session (${formatChordLabel(shortcuts.home)})`,
       handler: (context) => returnToMain(context),
    });
 }
