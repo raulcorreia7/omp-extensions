@@ -7,6 +7,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `opencode/local-inference`: OpenCode v2 server plugin that registers the llama-swap front door
+  as the provider `local-inference`, reading the model list from `GET /v1/models` on every start
+  (context, output limit, reasoning variants, modalities) instead of hardcoding models in
+  `opencode.json`. Server candidates come from `local-inference.yml` (shared with the omp
+  extension when the OpenCode file is absent), with `LLAMA_SWAP_*` overrides, and the last
+  successful catalog is cached for startups with the server down.
 - Shared `shared/` modules (`chords.ts`, `efforts.ts`, `omp-host.ts`, `yaml.ts`) eliminating duplicated host-bridge and chord plumbing across extensions.
 - `opencode/codex-effort`: OpenCode v2.5+ TUI plugin providing Codex-style clamped `Alt+,` / `Alt+.` reasoning variant stepping using `shared/efforts.ts`.
 - `keymap/codex.yml` and `keymap/sync.ts`: single canonical Codex-aligned keymap generator and cross-layer clash auditor (omp, OpenCode, Claude Code vs Herdr, Zellij, tmux).

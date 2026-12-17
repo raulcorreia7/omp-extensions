@@ -12,6 +12,7 @@ Codex-aligned extensions, TUI plugins, and cross-harness keymap tooling for [omp
 | `extensions/expand-refresh` | omp | Rewrites retired transcript rows on expand/collapse + click-to-expand tool cards | click a tool card (`tui.mouse` on) |
 | `extensions/local-inference` | omp | Registers a [llama-swap](https://github.com/mostlygeek/llama-swap) server as `local-inference` | see [its README](extensions/local-inference/README.md) |
 | `opencode/codex-effort` | OpenCode v2 | Clamped directional reasoning variant stepping sharing `shared/efforts.ts` | `Alt+,` lower, `Alt+.` higher |
+| `opencode/local-inference` | OpenCode v2 | Registers a [llama-swap](https://github.com/mostlygeek/llama-swap) server as `local-inference`, catalog read from the server | see [its README](opencode/local-inference/README.md) |
 | `keymap/sync.ts` | omp, OpenCode, Claude | Syncs [`keymap/codex.yml`](keymap/codex.yml) and audits mux/terminal clashes | `bun run keymap:audit`, `bun run keymap:sync` |
 
 Shared runtime helpers live in `shared/` (`chords.ts`, `efforts.ts`, `omp-host.ts`, `yaml.ts`) and are inlined into each installed artifact at install time via `bun build`.
@@ -26,7 +27,7 @@ cd omp-extensions
 ./install.sh --sync-keymap
 ```
 
-- `./install.sh` bundles each `extensions/<name>/index.ts` into `~/.omp/agent/extensions/<name>/index.ts` (keeping `@oh-my-pi/*` external), symlinks sidecar `*.md` files, and bundles `opencode/codex-effort/tui.ts` into `~/.config/opencode/codex-effort/tui.js`.
+- `./install.sh` bundles each `extensions/<name>/index.ts` into `~/.omp/agent/extensions/<name>/index.ts` (keeping `@oh-my-pi/*` external), symlinks sidecar `*.md` files, bundles `opencode/codex-effort/tui.ts` into `~/.config/opencode/codex-effort/tui.js`, and bundles `opencode/local-inference/index.ts` into `~/.config/opencode/local-inference/index.js`.
 - `--sync-keymap` also runs `keymap/sync.ts`, writing `~/.omp/agent/keybindings.yml`, `~/.omp/agent/extension-shortcuts.yml`, `~/.config/opencode/cli.json` (merging `keybinds`/`plugins`), and `~/.claude/keybindings.json`.
 - Set `OMP_EXT_DIR` or `OPENCODE_CONFIG_DIR` to override install roots. Restart running sessions to pick up new extensions.
 

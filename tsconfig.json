@@ -26,6 +26,7 @@
       "shared/**/*.d.ts",
       "extensions/*/index.ts",
       "opencode/*/tui.ts",
+      "opencode/*/index.ts",
       "keymap/**/*.ts",
       "tests/**/*.ts"
    ]

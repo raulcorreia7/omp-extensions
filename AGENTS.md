@@ -7,7 +7,8 @@ Conventions for this repository. They come from explicit requests only.
 - `shared/` holds reusable runtime modules (`chords.ts`, `efforts.ts`, `omp-host.ts`, `yaml.ts`).
 - One omp extension per directory under `extensions/<name>/index.ts` + `package.json`, exporting the
   factory as `default`. Sidecar data files (`*.md`) sit beside `index.ts`.
-- OpenCode v2 TUI plugins live under `opencode/<name>/tui.ts` + `package.json`.
+- OpenCode v2 plugins live under `opencode/<name>/` with `package.json`: a TUI part in `tui.ts`, a
+  server part in `index.ts`.
 - `keymap/codex.yml` and `keymap/sync.ts` hold the canonical Codex-aligned keymap, target renderers,
   and outer-layer clash auditor (Herdr, Zellij, tmux).
 - `tests/` holds `bun test` unit tests.

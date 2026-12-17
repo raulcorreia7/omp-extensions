@@ -59,14 +59,24 @@ for src in "$ROOT"/opencode/*/; do
    dest="$OPENCODE_CONFIG_DIR/$name"
    mkdir -p "$dest"
 
-   bun build "$src/tui.ts" \
-      --target=bun \
-      --format=esm \
-      --external='@opencode/*' \
-      --external='@opentui/*' \
-      --outfile="$dest/tui.js" >/dev/null
+   if [ -f "$src/tui.ts" ]; then
+      bun build "$src/tui.ts" \
+         --target=bun \
+         --format=esm \
+         --external='@opencode/*' \
+         --external='@opentui/*' \
+         --outfile="$dest/tui.js" >/dev/null
+      echo "Installed OpenCode TUI plugin: $name -> $dest/tui.js"
+   fi
 
-   echo "Installed OpenCode TUI plugin: $name -> $dest/tui.js"
+   if [ -f "$src/index.ts" ]; then
+      bun build "$src/index.ts" \
+         --target=bun \
+         --format=esm \
+         --external='@opencode/*' \
+         --outfile="$dest/index.js" >/dev/null
+      echo "Installed OpenCode server plugin: $name -> $dest/index.js"
+   fi
 done
 
 if [ "$SYNC_KEYMAP" -eq 1 ]; then
