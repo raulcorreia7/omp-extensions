@@ -2,6 +2,7 @@
   "name": "omp-extensions-tooling",
   "private": true,
   "version": "0.1.0",
+  "license": "LicenseRef-MITNC-1.0",
   "description": "Tooling for the extensions in this repo (tsconfig.json, biome.json)",
   "scripts": {
     "format": "biome format --write .",

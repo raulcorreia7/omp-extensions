@@ -2,6 +2,7 @@
    "name": "opencode-codex-effort",
    "version": "0.1.0",
    "private": true,
+   "license": "LicenseRef-MITNC-1.0",
    "type": "module",
    "description": "Codex-style Alt+, / Alt+. directional reasoning effort stepping for OpenCode v2 TUI",
    "author": "raulcorreia7 <19838093+raulcorreia7@users.noreply.github.com>"

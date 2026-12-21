@@ -2,6 +2,7 @@
   "name": "omp-reasoning-shortcuts",
   "private": true,
   "version": "0.1.0",
+  "license": "LicenseRef-MITNC-1.0",
   "author": "raulcorreia7 <19838093+raulcorreia7@users.noreply.github.com>",
   "type": "module",
   "description": "Reasoning effort cycling shortcuts",

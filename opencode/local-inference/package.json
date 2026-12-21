@@ -2,6 +2,7 @@
    "name": "opencode-local-inference",
    "version": "0.1.0",
    "private": true,
+   "license": "LicenseRef-MITNC-1.0",
    "type": "module",
    "description": "Registers the llama-swap front door as an OpenCode provider, with the model catalog read from its registry metadata",
    "author": "raulcorreia7 <19838093+raulcorreia7@users.noreply.github.com>"

@@ -52,4 +52,4 @@ See `AGENTS.md` for repo conventions and `CHANGELOG.md` for history.
 
 ## License
 
-[MIT](LICENSE)
+[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)
